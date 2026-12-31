@@ -1,6 +1,10 @@
 package com.grandmasantique.game;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.DialogInterface;
+import android.content.Intent;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
@@ -34,10 +38,30 @@ public class Game extends Activity {
         s.setTextZoom(100);
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView v, String url) { return true; } // never leave the game
+            @Override public void onPageFinished(WebView v, String url) { checkEngine(); }
         });
         setContentView(web);
         hideBars();
         web.loadUrl("file:///android_asset/www/index.html");
+    }
+
+    /** Old phones can have a web engine that is too old for the game: say so instead of loading forever. */
+    private void checkEngine() {
+        web.evaluateJavascript("(function(){try{if(typeof Main==='undefined')return 0;return document.createElement('canvas').getContext('webgl2')?1:0}catch(e){return 0}})()", new ValueCallback<String>() {
+            @Override public void onReceiveValue(String r) {
+                if ("1".equals(r) || isFinishing()) return;
+                new AlertDialog.Builder(Game.this).setTitle("Update needed")
+                    .setMessage("This phone's web engine is too old to run the game. Update \"Android System WebView\" and \"Chrome\" in the Play Store, then open the game again.\n\nIf they are already up to date, this phone is too old for the game.")
+                    .setPositiveButton("Open Play Store", new DialogInterface.OnClickListener() {
+                        @Override public void onClick(DialogInterface d, int w) {
+                            try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=com.google.android.webview"))); } catch (Exception e) { /* no Play Store on this device */ }
+                            finish();
+                        }
+                    })
+                    .setNegativeButton("Close", new DialogInterface.OnClickListener() { @Override public void onClick(DialogInterface d, int w) { finish(); } })
+                    .setCancelable(false).show();
+            }
+        });
     }
 
     private void hideBars() {
