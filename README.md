@@ -4,7 +4,7 @@
 
 ## Play
 
-**Android:** download [Grandmas-Antique.apk](https://github.com/loppemgottem2/newgamelol/raw/claude/elegant-archimedes-xgcq4b/Grandmas-Antique.apk) on the phone and open it (Android 7 or newer).
+**Android:** download [Grandmas-Antique.apk](https://github.com/loppemgottem2/newgamelol/raw/claude/elegant-archimedes-xgcq4b/Grandmas-Antique.apk) on the phone and open it (Android 5 or newer).
 
 **Computer:** Open `index.html` in Chrome, Edge or Firefox (double-clicking the file works, no server or install needed). A computer with a graphics card and headphones is best. It also runs on phones with on-screen buttons.
 

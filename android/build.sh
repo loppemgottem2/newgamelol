@@ -4,7 +4,7 @@
 # Usage: android/build.sh <signing key file> <key password file> <folder with the four .woff2 font files>
 set -euo pipefail
 KEY=$(realpath "$1"); PW=$(realpath "$2"); FONTS=$(realpath "$3"); cd "$(dirname "$0")"
-SDK=/usr/lib/android-sdk/platforms/android-23/android.jar; T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+SDK=/usr/lib/android-sdk/platforms/android-23/android.jar; T=$(mktemp -d); trap 'rm -rf "$T"' EXIT; umask 022
 mkdir -p "$T"/{assets/www,cls}; cp -r ../css ../js ../lib ../assets "$T/assets/www/"
 python3 - "$FONTS" "$T/assets/www/index.html" <<'P'
 import sys,re,base64
@@ -15,9 +15,9 @@ s,n=re.subn(r'<link rel="stylesheet" href="https://fonts[^>]*>',lambda m:'<style
 open(sys.argv[2],'w').write(s)
 P
 aapt2 compile --dir res -o "$T/res.zip"
-aapt2 link -o "$T/a.apk" -I "$SDK" --manifest AndroidManifest.xml -A "$T/assets" --min-sdk-version 24 --target-sdk-version 35 --version-code 1 --version-name 1.0 "$T/res.zip"
+aapt2 link -o "$T/a.apk" -I "$SDK" --manifest AndroidManifest.xml -A "$T/assets" --min-sdk-version 21 --target-sdk-version 35 --version-code 2 --version-name 1.1 "$T/res.zip"
 javac -nowarn -source 8 -target 8 -bootclasspath "$SDK" -d "$T/cls" $(find src -name '*.java') 2>&1 | grep -v "^Picked\|^warning\|^Note\|warnings\?$" || true
-(cd "$T" && dalvik-exchange --dex --min-sdk-version=24 --output=classes.dex cls && zip -q -j a.apk classes.dex)
+(cd "$T" && dalvik-exchange --dex --min-sdk-version=21 --output=classes.dex cls && zip -q -j a.apk classes.dex)
 zipalign -f -p 4 "$T/a.apk" "$T/b.apk"
-apksigner sign --ks "$KEY" --ks-pass "file:$PW" --out ../Grandmas-Antique.apk "$T/b.apk"; rm -f ../Grandmas-Antique.apk.idsig
+apksigner sign --min-sdk-version 21 --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --ks "$KEY" --ks-pass "file:$PW" --out ../Grandmas-Antique.apk "$T/b.apk"; rm -f ../Grandmas-Antique.apk.idsig
 ls -la ../Grandmas-Antique.apk
