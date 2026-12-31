@@ -143,7 +143,7 @@ function hideSpot(x, y, z, face, o) { // wardrobe / locker with slatted doors. f
   for (const s of [-1, 1]) { const a = s < 0 ? -w / 2 + .03 : .005, b = s < 0 ? -.005 : w / 2 - .03; bx(a, .08, d / 2 - .02, a + .06, h, d / 2 + .015); bx(b - .06, .08, d / 2 - .02, b, h, d / 2 + .015); for (const [q, r] of [[.08, .2], [1, 1.1], [h - .1, h]]) bx(a, q, d / 2 - .02, b, r, d / 2 + .015); bx(a, .2, d / 2 - .01, b, 1, d / 2 + .003); for (let y = 1.12; y < h - .12; y += .055) { bx(a + .06, y, d / 2 - .015, b - .06, y + .034, d / 2 + .008); } const k = new THREE.Mesh(new THREE.SphereGeometry(.02, 10, 8), M.brassM); k.position.set(s * .05, 1.05, d / 2 + .035); g.add(k); }
   bake(g); g.position.set(B.X(x), B.Y(y), B.Z(z)); g.rotation.y = face + (B.s < 0 ? Math.PI : 0); G.scene.add(g); g.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(g); addCol(bb.min.x, bb.min.y, bb.min.z, bb.max.x, bb.max.y, bb.max.z);
   const fw = V3(Math.sin(g.rotation.y), 0, Math.cos(g.rotation.y)), p = g.position.clone(), hs = { pos: p.clone().addScaledVector(fw, .1).setY(p.y), out: p.clone().addScaledVector(fw, .85).setY(p.y), yaw: g.rotation.y, g }; G.hides.push(hs);
-  G.inter.push({ pos: p.clone().addScaledVector(fw, .3).setY(p.y + 1.1), r: 1.7, wide: true, label: () => 'Hide inside', on: () => !Player.hidden, use: () => Player.hide(hs) }); return hs;
+  G.inter.push({ pos: p.clone().addScaledVector(fw, .3).setY(p.y + 1.1), r: 1.7, wide: true, label: () => 'Hide inside', on: () => !Player.hidden && Robot.active, use: () => Player.hide(hs) }); return hs;
 }
 function furnish() {
   const f = F[1], g = F[2], b = F[0], a = F[3];

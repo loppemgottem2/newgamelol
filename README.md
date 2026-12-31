@@ -1,6 +1,6 @@
 # newgamelol
 
-**The Prototype** is a first-person horror game that runs in the browser. You look after grandma's metal endoskeleton prototype in the attic for three nights. On the third night it wakes up.
+**The Prototype** is a first-person horror game that runs in the browser. You look after grandma's house, and the machine in her attic, at night.
 
 ## Play
 
@@ -10,8 +10,8 @@ Open `index.html` in Chrome, Edge or Firefox (double-clicking the file works, no
 | --- | --- |
 | Move / look | W A S D / mouse |
 | Run | Shift |
-| Jump, climb over a fence | Space |
-| Use, open doors, hide | E (hold for repairs) |
+| Jump | Space |
+| Use, open doors | E (hold for repairs) |
 | Flashlight | F |
 | Crouch (quieter) | C |
 | Pause | Esc or P |
@@ -19,7 +19,8 @@ Open `index.html` in Chrome, Edge or Firefox (double-clicking the file works, no
 
 If it runs slowly, lower **Graphics** under Settings. The game also lowers resolution by itself.
 
-## Story
+<details>
+<summary>Story and tips (spoilers)</summary>
 
 1. **Night one:** find the oil can in the basement and oil the prototype.
 2. **Night two:** the power is out. Fix the breaker, then tighten the bolts.
@@ -28,6 +29,8 @@ If it runs slowly, lower **Graphics** under Settings. The game also lowers resol
 5. **One last night:** it breaks out of her house. Survive three minutes until the police arrive.
 
 Tips: it can see your flashlight and hear you run. It is faster than you on open road, but slow at climbing fences, and it has to stop when its engine vents. Wardrobes and sheds hide you, but not for long. The washing machine sounds a lot like it.
+
+</details>
 
 ## Files
 
