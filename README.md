@@ -31,7 +31,7 @@ Tips: it can see your flashlight and hear you run. It is faster than you on open
 
 ## Files
 
-- `js/core.js` materials, colliders, geometry tools; `js/world.js` house and street; `js/robot.js` the prototype, pathfinding, AI
+- `js/core.js` materials, colliders, geometry tools; `js/world.js` house and street; `js/attic.js` attic clutter and the doll; `js/robot.js` the prototype, pathfinding, AI
 - `js/fx.js` lighting, weather, post-processing; `js/audio.js` sound; `js/player.js` movement; `js/people.js` grandma and officers
 - `js/story.js` nights and cutscenes; `js/main.js` start-up, input, menus
 
