@@ -4,7 +4,9 @@
 
 ## Play
 
-Open `index.html` in Chrome, Edge or Firefox (double-clicking the file works, no server or install needed). A computer with a graphics card and headphones is best. It also runs on phones with on-screen buttons.
+**Android:** download [Grandmas-Antique.apk](https://github.com/loppemgottem2/newgamelol/raw/claude/elegant-archimedes-xgcq4b/Grandmas-Antique.apk) on the phone and open it (Android 7 or newer).
+
+**Computer:** Open `index.html` in Chrome, Edge or Firefox (double-clicking the file works, no server or install needed). A computer with a graphics card and headphones is best. It also runs on phones with on-screen buttons.
 
 | Action | Key |
 | --- | --- |
@@ -34,6 +36,7 @@ Tips: it can see your flashlight and hear you run. It is faster than you on open
 
 ## Files
 
+- `Grandmas-Antique.apk` the Android app; `android/` its window, icon and build script
 - `js/core.js` materials, colliders, geometry tools; `js/world.js` house and street; `js/attic.js` attic clutter and the doll; `js/robot.js` the prototype, pathfinding, AI
 - `js/fx.js` lighting, weather, post-processing; `js/audio.js` sound; `js/player.js` movement; `js/people.js` grandma and officers
 - `js/story.js` nights and cutscenes; `js/main.js` start-up, input, menus
