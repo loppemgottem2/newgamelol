@@ -1,6 +1,6 @@
 # newgamelol
 
-**The Prototype** is a first-person horror game that runs in the browser. You look after grandma's house, and the machine in her attic, at night.
+**Grandma’s Antique** is a first-person horror game that runs in the browser. You look after grandma's house, and the machine in her attic, at night.
 
 ## Play
 
