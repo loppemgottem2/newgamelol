@@ -203,6 +203,23 @@ function bake(root, keep = []) { // joins the direct mesh children of every grou
   root.updateMatrixWorld(true); const gs = []; root.traverse(o => { if (!o.isMesh || o.children.length) gs.push(o); }); for (const g of gs) { const l = g.children.filter(o => o.isMesh && !o.isSkinnedMesh && !o.children.length && !Array.isArray(o.material) && !keep.includes(o) && o.visible); if (l.length < 2) continue; const j = joinMeshes(l, g.matrixWorld.clone().invert()); for (const o of l) g.remove(o); g.add(...j); } return root;
 }
 
+/* joins everything that is left into one mesh per material; each vertex follows the group it was built in, so the joints still move but it costs a handful of draws */
+function fuse(root, keep = []) {
+  root.updateMatrixWorld(true); const gs = [], by = new Map(), bones = []; root.traverse(o => { if (!o.isMesh) gs.push(o); });
+  for (const g of gs) {
+    const l = g.children.filter(o => o.isMesh && !o.isSkinnedMesh && !o.children.length && !Array.isArray(o.material) && !keep.includes(o)); if (!l.length) continue;
+    const b = bones.push(g) - 1; for (const m of joinMeshes(l, g.matrixWorld.clone().invert())) { const k = m.material.uuid + m.castShadow; if (!by.has(k)) by.set(k, []); by.get(k).push([m, b]); } for (const o of l) g.remove(o);
+  }
+  const sk = new THREE.Skeleton(bones, bones.map(() => new THREE.Matrix4())), I = new THREE.Matrix4(), out = [], ball = new THREE.Sphere(V3(0, 1, 0), 2.4);
+  sk.update = function () { bones.forEach((o, i) => { let v = true; for (let q = o; q && q !== root; q = q.parent) if (!q.visible) { v = false; break; } if (v) o.matrixWorld.toArray(this.boneMatrices, i * 16); else this.boneMatrices.fill(0, i * 16, i * 16 + 16); }); if (this.boneTexture) this.boneTexture.needsUpdate = true; };
+  for (const ms of by.values()) {
+    let n = 0, c = 0; for (const [m] of ms) { n += m.geometry.attributes.position.count; c += m.geometry.index.count; } const at = { position: new Float32Array(n * 3), normal: new Float32Array(n * 3), uv: new Float32Array(n * 2) }, si = new Uint16Array(n * 4), sw = new Uint8Array(n * 4), ix = n > 65535 ? new Uint32Array(c) : new Uint16Array(c); let o = 0, q = 0;
+    for (const [m, b] of ms) { const g = m.geometry, N = g.attributes.position.count, X = g.index.array; for (const k in at) at[k].set(g.attributes[k].array, o * at[k].length / n); for (let i = o; i < o + N; i++) { si[i * 4] = b; sw[i * 4] = 255; } for (let i = 0; i < X.length; i++) ix[q++] = X[i] + o; o += N; }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(at.position, 3)); g.setAttribute('normal', new THREE.BufferAttribute(at.normal, 3)); g.setAttribute('uv', new THREE.BufferAttribute(at.uv, 2)); g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4, true)); g.setIndex(new THREE.BufferAttribute(ix, 1));
+    const e = new THREE.SkinnedMesh(g, ms[0][0].material); e.castShadow = ms[0][0].castShadow; e.receiveShadow = true; e.boundingSphere = ball; e.bind(sk, I); root.add(e); out.push(e);
+  } return out;
+}
+
 /* ---------- signed-distance meshing (surface nets) for organic parts ---------- */
 const SD = {
   sph: (x, y, z, r) => Math.hypot(x, y, z) - r,
