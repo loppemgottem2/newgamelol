@@ -2,7 +2,7 @@
 const $ = s => document.querySelector(s), CANCEL = { cancel: true };
 const UI = {
   init() { for (const k of ['prompt', 'obj', 'sub', 'title', 'stam', 'timer', 'menu', 'pause', 'note', 'dist', 'dead', 'credits', 'load', 'skip']) this[k] = $('#' + k); }, show(e, h) { if (e._h !== h) { e.innerHTML = h; e._h = h; } },
-  ring(t) { const e = $('#ring'); e.style.opacity = t > .01 ? 1 : 0; e.style.setProperty('--p', t); }, objective(t) { this.obj.hidden = !t; if (t && this.obj._t !== t) { this.obj._t = t; this.obj.querySelector('span').textContent = t; this.obj.classList.remove('in'); void this.obj.offsetWidth; this.obj.classList.add('in'); Snd.play('tick', { v: .4 }); } if (!t) this.obj._t = null; },
+  ring(t) { t = Math.round(t * 200) / 200; if (t === this.rg) return; this.rg = t; const e = $('#ring'); e.style.opacity = t > .01 ? 1 : 0; e.style.setProperty('--p', t); }, objective(t) { this.obj.hidden = !t; if (t && this.obj._t !== t) { this.obj._t = t; this.obj.querySelector('span').textContent = t; this.obj.classList.remove('in'); void this.obj.offsetWidth; this.obj.classList.add('in'); Snd.play('tick', { v: .4 }); } if (!t) this.obj._t = null; },
   say(who, t, d = 4) { clearTimeout(this.st); this.sub.textContent = ''; if (who) { const b = document.createElement('b'); b.textContent = who + ' '; this.sub.append(b); } this.sub.append(t); this.sub.hidden = false; this.st = setTimeout(() => this.sub.hidden = true, d * 1000); }, hush() { this.sub.hidden = true; }, card(a, b) { this.title.innerHTML = ''; const h = document.createElement('h2'), p = document.createElement('p'); h.textContent = a; p.textContent = b || ''; this.title.append(h, p); this.title.classList.add('on'); }, uncard() { this.title.classList.remove('on'); }
 };
 const Story = {

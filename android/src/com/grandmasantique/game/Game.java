@@ -47,7 +47,7 @@ public class Game extends Activity {
 
     /** Old phones can have a web engine that is too old for the game: say so instead of loading forever. */
     private void checkEngine() {
-        web.evaluateJavascript("(function(){try{if(typeof Main==='undefined')return 0;return document.createElement('canvas').getContext('webgl2')?1:0}catch(e){return 0}})()", new ValueCallback<String>() {
+        web.evaluateJavascript("(function(){try{if(typeof Main==='undefined')return 0;var g=document.createElement('canvas').getContext('webgl2'),l=g&&g.getExtension('WEBGL_lose_context');if(l)l.loseContext();return g?1:0}catch(e){return 0}})()", new ValueCallback<String>() {
             @Override public void onReceiveValue(String r) {
                 if ("1".equals(r) || isFinishing()) return;
                 new AlertDialog.Builder(Game.this).setTitle("Update needed")

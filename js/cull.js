@@ -23,13 +23,13 @@ function shapesOf(list, cell, floor) { // cut into cells so a light only draws t
   let n = 0; for (const m of list) n += m.geometry.attributes.position.count; const p = new Float32Array(n * 3), v = V3(), by = new Map(), out = []; let o = 0;
   for (const m of list) { const P = m.geometry.attributes.position, X = m.geometry.index, k = X ? X.count : P.count; for (let i = 0; i < P.count; i++) v.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld).toArray(p, (o + i) * 3);
     for (let i = 0; i < k; i += 3) { const a = o + (X ? X.getX(i) : i), b = o + (X ? X.getX(i + 1) : i + 1), c = o + (X ? X.getX(i + 2) : i + 2); if (floor !== undefined && Math.max(p[a * 3 + 1], p[b * 3 + 1], p[c * 3 + 1]) < floor + .045) continue; const q = cell ? Math.floor((p[a * 3] - HOME.x + 7) / cell) * 64 + Math.floor((p[a * 3 + 2] - HOME.z + 5) / cell) : 0; let l = by.get(q); if (!l) by.set(q, l = []); l.push(a, b, c); } o += P.count; }
-  for (const l of by.values()) { const id = new Map(), ix = new Uint32Array(l.length), q = []; l.forEach((a, i) => { let k = id.get(a); if (k === undefined) { id.set(a, k = q.length / 3); q.push(p[a * 3], p[a * 3 + 1], p[a * 3 + 2]); } ix[i] = k; }); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(q, 3)); g.setIndex(new THREE.BufferAttribute(q.length < 196605 ? new Uint16Array(ix) : ix, 1)); g.computeBoundingSphere(); g.computeBoundingBox(); const e = new THREE.Mesh(g, list[0].material.side === 2 ? shapeOf.b : shapeOf.a); e.castShadow = true; out.push(e); } return out;
+  for (const l of by.values()) { const id = new Map(), ix = new Uint32Array(l.length), q = []; l.forEach((a, i) => { let k = id.get(a); if (k === undefined) { id.set(a, k = q.length / 3); q.push(p[a * 3], p[a * 3 + 1], p[a * 3 + 2]); } ix[i] = k; }); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(q, 3)); g.setIndex(new THREE.BufferAttribute(q.length < 196605 ? new Uint16Array(ix) : ix, 1)); g.computeBoundingSphere(); g.computeBoundingBox(); const t = G.mini && Mini.fewer(g, floor !== undefined ? .03 : cell ? .03 : .06), G2 = t || g; if (t) { g.dispose(); } const e = new THREE.Mesh(G2, list[0].material.side === 2 ? shapeOf.b : shapeOf.a); e.castShadow = true; out.push(e); } return out;
 }
 const shapeOf = {};
 shapeOf.a = new THREE.MeshBasicMaterial(); shapeOf.b = new THREE.MeshBasicMaterial({ side: 2 });
 function oneShape(skin) { // the same for the robot: all its materials in one mesh that follows the joints
   const l = skin.filter(m => m.castShadow && !/wire|cord|brass|copper|chrome|red/.test(m.material.name)); let n = 0, c = 0; for (const m of l) { n += m.geometry.attributes.position.count; c += m.geometry.index.count; } const p = new Float32Array(n * 3), si = new Uint16Array(n * 4), sw = new Uint8Array(n * 4), ix = new Uint32Array(c); let o = 0, q = 0; for (const m of l) { const a = m.geometry.attributes, X = m.geometry.index.array; p.set(a.position.array, o * 3); si.set(a.skinIndex.array, o * 4); sw.set(a.skinWeight.array, o * 4); for (let i = 0; i < X.length; i++) ix[q++] = X[i] + o; o += a.position.count; }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4, true)); g.setIndex(new THREE.BufferAttribute(ix, 1)); const e = new THREE.SkinnedMesh(g, shapeOf.a); e.castShadow = true; e.boundingSphere = new THREE.Sphere(V3(), 1.7); e.bind(l[0].skeleton, new THREE.Matrix4()); return e;
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4, true)); g.setIndex(new THREE.BufferAttribute(ix, 1)); const e = new THREE.SkinnedMesh(G.mini && Mini.fewer(g, .02, true) || g, shapeOf.a); e.castShadow = true; e.boundingSphere = new THREE.Sphere(V3(), 1.7); e.bind(l[0].skeleton, new THREE.Matrix4()); return e;
 }
 
 const C8 = new Float64Array(24), grow = (r, x, y) => { if (x < r[0]) r[0] = x; if (x > r[2]) r[2] = x; if (y < r[1]) r[1] = y; if (y > r[3]) r[3] = y; };
@@ -85,13 +85,15 @@ const Cull = {
     const s = inHome(c.x, c.z) && c.y < F[3] + 4.5 - Math.abs(c.x - HOME.x) * .507 /* under the roof */ ? floorOf(c.y - .3) : OUT; for (const r of this.rects) r.length = 0; this.walk(s, [-1, -1, 1, 1], undefined, 0); this.out = this.rects[OUT].length > 0; if (s !== this.at) { this.at = s; FX.moon.shadow.needsUpdate = true; }
     this.near = this.out ? this.walls.filter(w => { w.d = w.distanceToPoint(c); return w.d > .1 && w.d < 60; }).sort((a, b) => a.d - b.d).slice(0, 7) : [];
     for (const e of this.items) {
-      const d = e.b.distanceToPoint(c); let v = this.sees(e.z, e.b); if (v && !e.glow && s === OUT && e.z < 4 && d > 6 && e.rad / d < .035) v = false; /* small things deep in the house */ if (v && e.z === OUT) { if (!e.glow && d > 25 && e.rad / d < .007) v = false; else if (d > 4 && this.behind(e.b)) v = false; }
-      e.vis = v; e.far = d; if (!v) { for (const o of e.o) this.hide(o); continue; } if (e.lod) { const l = e.lod.userData.lod, g = l[d > 24 ? 1 : 0]; if (e.lod.geometry !== g) e.lod.geometry = g; }
+      const d = e.b.distanceToPoint(c); let v = this.sees(e.z, e.b); if (v && !e.glow && s === OUT && e.z < 4 && d > 6 && e.rad / d < .035) v = false; /* small things deep in the house */ if (v && G.mini && d > 170) v = false; /* lost in the haze */ if (v && G.mini && e.glow && !e.lods && d > 12 && e.rad / d < .006) v = false; /* a lamp's bulb smaller than a dot */ if (v && e.z === OUT) { if (!e.glow && d > 25 && e.rad / d < .007) v = false; else if (d > 4 && this.behind(e.b)) v = false; }
+      e.vis = v; e.far = d; if (!v) { for (const o of e.o) this.hide(o); continue; } if (e.lods) { let i = e.lods.length - 1; while (e.lods[i][0] > d) i--; const g = e.lods[i][1]; if (e.o[0].geometry !== g) e.o[0].geometry = g; } if (e.lod) { const l = e.lod.userData.lod, g = l[d > 24 ? 1 : 0]; if (e.lod.geometry !== g) e.lod.geometry = g; }
       const k = 1 + Math.min(60, Math.floor(Math.sqrt(c.distanceTo(e.c) + e.rad * .8) * 5)); if (k !== e.k) { e.k = k; for (const m of e.m) m.renderOrder = k; } // near things first: whatever they cover is never shaded
     }
+    if (G.mini) Mini.show();
     if (!this.out && G.grass) this.hide(G.grass);
     /* the robot, and pieces that have come off */
     const R = Robot.root; this.bot = true; if (R && R.visible && !(Robot.parts && Robot.parts.length)) { const p = Robot.pos, b = this.rb = this.rb || new THREE.Box3(); b.min.set(p.x - 1.5, p.y - .3, p.z - 1.5); b.max.set(p.x + 1.5, p.y + 2.8, p.z + 1.5); const inn = inHome(p.x, p.z, .3), edge = inn && !inHome(p.x, p.z, -1.6); this.bot = !inn ? this.sees(OUT, b) || inHome(p.x, p.z, 1.6) && this.sees(1, b) : this.sees(floorOf(p.y + .1), b) || this.sees(floorOf(p.y + 1.9), b) || edge && this.sees(OUT, b); if (!this.bot) this.hide(R); }
+    if (G.mini && Mini.bot) { const q = Mini.bot, g = Robot.pos.distanceTo(c) > 4.5 && !G.cut ? q.far : q.near; if (q.e.geometry !== g) q.e.geometry = g; }
   },
   end() { for (const o of this.hid) o.visible = true; this.hid.length = 0; },
   /* every light only redraws its shadows from shapes it can reach */
@@ -100,12 +102,12 @@ const Cull = {
     sm.render = (ls, s, c) => {
       if (!ls.length || !this.on || !this.links) return draw(ls, s, c); this.end(); const auto = sm.needsUpdate, K = root.children, R = Robot.root, rs = Robot.shade; let late = null;
       const fill = (f, bot, far) => {
-        K.length = 0; for (const z of this.shapes) if (f(z.z, z.b, z.e, z.h)) K.push(z.mesh); for (const m of this.movers) if (m.o.visible && f(m.e.z, m.e.b, m.e, false)) K.push(m.o);
+        K.length = 0; if (G.mini) { const l = this.lit; l.shadow.updateMatrices(l); const fr = l.shadow.getFrustum(); for (const m of Mini.shade) { Mini.list(m, this.shapes.filter(z => z.big === m && f(z.z, z.b, z.e, z.h) && fr.intersectsBox(z.b)).map(z => z.mesh.geometry)); K.push(m); } } else for (const z of this.shapes) if (f(z.z, z.b, z.e, z.h)) K.push(z.mesh); for (const m of this.movers) if (m.o.visible && f(m.e.z, m.e.b, m.e, false)) K.push(m.o);
         if (!late) late = s.children.filter(o => o.visible && o !== R && o !== G.grass && !this.known.has(o) && !o.isLight && !o.isPoints && !o.isLine && o.renderOrder !== 999); K.push(...late);
         if (bot && R.visible && rs) { rs.boundingSphere.center.copy(Robot.pos); rs.boundingSphere.center.y += 1; K.push(rs); }
       };
       for (const l of ls) {
-        const sh = l.shadow; if (!sh.autoUpdate && !sh.needsUpdate) continue; const q = l.position;
+        const sh = l.shadow; if (!sh.autoUpdate && !sh.needsUpdate) continue; const q = l.position; this.lit = l;
         if (l === FX.flash) { if (l.intensity <= 0 && sh.map) continue; fill((z, b, e, h) => z === OUT ? e.vis && e.far < 17 && (e.far < 3 || e.rad / e.far > .04) : (z === SHELL || this.rects[z].length) && b.distanceToPoint(q) < (h || z === SHELL ? 17 : this.at === OUT ? 5 : 12), this.bot && q.distanceTo(Robot.pos) < 18); }
         else if (l === FX.moon) fill((z, b, e, h) => z === OUT ? e.far < 45 : z === SHELL || h || z === this.at, !G.mini && (!inHome(Robot.pos.x, Robot.pos.z) || floorOf(Robot.pos.y + .1) === this.at));
         else { if (l.intensity <= 0 && !l.l && sh.map) continue; const lv = inHome(q.x, q.z) ? floorOf(q.y) : OUT, far = sh.camera.far; fill((z, b, e, h) => (z === lv || z === SHELL || h) && b.distanceToPoint(q) < far, R.visible && q.distanceTo(Robot.pos) < far + 2); }
