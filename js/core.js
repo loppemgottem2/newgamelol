@@ -185,7 +185,7 @@ const B = {
   cyl(mat, x, y0, z, r, y1, seg = 12, r2 = r) { const g = new THREE.CylinderGeometry(r2, r, y1 - y0, seg); this.geo(mat, g, x, (y0 + y1) / 2, z); },
   rod(mat, a, b, r, seg = 8) { const A = V3(...a), D = V3(...b).sub(A), L = D.length(), g = new THREE.CylinderGeometry(r, r, L, seg); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), D.normalize())); this.geo(mat, g, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); },
   finish(scene) {
-    for (const [k, b] of this.b) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(b.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(b.u, 2)); g.setIndex(b.i); g.computeBoundingSphere();
+    splitHome(this.b); for (const [k, b] of this.b) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(b.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(b.u, 2)); g.setIndex(b.i); g.computeBoundingSphere();
       const m = new THREE.Mesh(g, M[b.mat]); m.name = k; const basic = M[b.mat].isMeshBasicMaterial; m.castShadow = !basic && !M[b.mat].transparent && !/line|asphalt|grass|sidewalk/.test(b.mat) && !k.endsWith('-fine'); m.receiveShadow = !basic; m.matrixAutoUpdate = false; scene.add(m); } this.b.clear();
   }
 };

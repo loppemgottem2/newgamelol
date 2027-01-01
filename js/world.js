@@ -34,6 +34,7 @@ function trim(ax, pos, h, p, o) {
   const m = 'trim', w = .09, e = h + .022, bx = (m, u0, u1, v0, v1, e0 = -e, e1 = e, c) => ax === 'x' ? B.box(m, u0, v0, pos + e0, u1, v1, pos + e1, c) : B.box(m, pos + e0, v0, u0, pos + e1, v1, u1, c);
   bx(m, p.a - w, p.a, p.y0, p.y1 + w); bx(m, p.b, p.b + w, p.y0, p.y1 + w); bx(m, p.a, p.b, p.y1, p.y1 + w); bx(m, p.a, p.a + .02, p.y0, p.y1, -h, h); bx(m, p.b - .02, p.b, p.y0, p.y1, -h, h); bx(m, p.a, p.b, p.y1 - .02, p.y1, -h, h);
   if (p.t === 'win') {
+    if (B.chunk === 'home') G.portals.push(new THREE.Box3(...(ax === 'x' ? [V3(p.a, p.y0, pos - .15), V3(p.b, p.y1, pos + .15)] : [V3(pos - .15, p.y0, p.a), V3(pos + .15, p.y1, p.b)]).map(v => v.set(B.X(v.x), v.y, B.Z(v.z)))));
     const mid = (p.a + p.b) / 2, my = (p.y0 + p.y1) / 2; bx(m, p.a - .12, p.b + .12, p.y0 - .05, p.y0, -e - .05, e + .05); bx(m, p.a - w, p.b + w, p.y0 - .14, p.y0 - .05);
     for (const [u0, u1, v0, v1] of [[p.a, p.a + .05, p.y0, p.y1], [p.b - .05, p.b, p.y0, p.y1], [p.a, p.b, p.y0, p.y0 + .05], [p.a, p.b, p.y1 - .05, p.y1], [p.a, p.b, my - .025, my + .025], [mid - .015, mid + .015, p.y0, p.y1]]) bx(m, u0, u1, v0, v1, -.03, .03);
     bx('glass', p.a, p.b, p.y0, p.y1, -.004, .004, { col: { glass: true } });
@@ -297,7 +298,9 @@ function plantTrees(low) {
   const leafM = new THREE.MeshStandardMaterial({ map: lt, alphaTest: .4, side: 2, roughness: .85, color: 0xa8a890 }), R = RNG(77), spots = [...G.treeSpots]; for (let x = WEST - 20; x < EAST + 24; x += low ? 9 : 5.5) for (const s of [1, -1]) spots.push([x + R() * 4, s * (39 + R() * 9), 0, 1]);
   for (const z of [-30, -22, -13, 13, 22, 30]) spots.push([EAST + 6 + R() * 8, z, 0, 1], [WEST - 8 - R() * 8, z, 0, 1]);
   const V = [makeTree(5, false), makeTree(19, false), makeTree(31, true)], by = [[], [], []]; for (const p of spots) by[p[3] ? Math.floor(R() * 3) : Math.floor(R() * 2.5)].push(p); const o = new THREE.Object3D();
-  V.forEach((t, i) => { const n = by[i].length, a = new THREE.InstancedMesh(t.w, M.bark, n), b = t.l && new THREE.InstancedMesh(t.l, leafM, n); by[i].forEach((p, k) => { o.position.set(p[0], 0, p[1]); o.rotation.y = R() * 6.3; o.scale.setScalar((p[3] ? 1.35 : .95) * (.85 + R() * .4)); o.updateMatrix(); a.setMatrixAt(k, o.matrix); b && b.setMatrixAt(k, o.matrix); if (!p[3]) addCol(p[0] - .17, 0, p[1] - .17, p[0] + .17, 3, p[1] + .17); }); for (const m of [a, b]) if (m) { m.castShadow = m.receiveShadow = true; m.frustumCulled = false; G.scene.add(m); } });
+  /* one group per stretch of street, so trees out of view cost nothing */
+  const cells = []; by.forEach((l, i) => { const c = new Map(); for (const p of l) { const k = Math.floor(p[0] / 36) + (p[1] > 0 ? 'a' : 'b'); if (!c.has(k)) c.set(k, []); c.get(k).push(p); } for (const l of c.values()) cells.push([V[i], l]); });
+  cells.forEach(([t, l]) => { const n = l.length, a = new THREE.InstancedMesh(t.w, M.bark, n), b = t.l && new THREE.InstancedMesh(t.l, leafM, n); l.forEach((p, k) => { o.position.set(p[0], 0, p[1]); o.rotation.y = R() * 6.3; o.scale.setScalar((p[3] ? 1.35 : .95) * (.85 + R() * .4)); o.updateMatrix(); a.setMatrixAt(k, o.matrix); b && b.setMatrixAt(k, o.matrix); if (!p[3]) addCol(p[0] - .17, 0, p[1] - .17, p[0] + .17, 3, p[1] + .17); }); for (const m of [a, b]) if (m) { m.castShadow = m.receiveShadow = true; m.frustumCulled = false; G.scene.add(m); } });
 }
 /* grass blades that follow the camera, hidden on roads, paths and houses */
 function grassField(n) {
@@ -308,6 +311,6 @@ function grassField(n) {
       if(abs(w.y)<4.2||(abs(w.y)>5.6&&abs(w.y)<7.15)) k=0.; for(int i=0;i<${houseBoxes.length};i++){ vec4 b=uB[i]; if(w.x>b.x&&w.x<b.z&&w.y>b.y&&w.y<b.w) k=0.; }
       float lx=mod(w.x+13.,26.)-13.; float sg=w.y<0.?1.:-1.; lx*=sg; float az=17.-abs(w.y); bool hm=abs(w.x)<13.&&w.y<0.; if(!hm&&lx>2.05&&lx<5.35&&az>4.7) k=0.; if(!hm&&lx>-2.2&&lx<-.2&&az>4.7) k*=.0; if(hm&&((lx>.45&&lx<1.95&&az>5.)||(lx>8.1&&lx<11.5&&az>4.3)||(lx>-2.5&&lx<4.3&&az>5.&&az<7.8))) k=0.;
       k*=1.-smoothstep(9.,12.8,length(w-uC.xz)); transformed*=k; transformed.x+=sin(uT*1.7+w.x*.7+w.y*.4)*position.y*.18; transformed+=vec3(w.x,.05,w.y);`); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vH;').replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb*=.35+vH;'); };
-  const e = new THREE.Mesh(g, m); e.frustumCulled = false; e.receiveShadow = true; G.scene.add(e); G.tick.push(() => { un.uC.value.copy(G.cam.position); un.uT.value = G.time; e.visible = levelOf(G.cam.position.y) !== 0; });
+  const e = new THREE.Mesh(g, m); e.frustumCulled = false; e.receiveShadow = true; G.scene.add(e); G.grass = e; G.tick.push(() => { un.uC.value.copy(G.cam.position); un.uT.value = G.time; e.visible = levelOf(G.cam.position.y) !== 0; });
 }
-async function buildWorld(progress, low) { G.treeSpots = []; buildHome(); progress(.8); await nextFrame(); buildStreet(); progress(.86); await nextFrame(); B.finish(G.scene); plantTrees(low); grassField(low ? 9000 : 26000); progress(.9); await nextFrame(); }
+async function buildWorld(progress, low) { G.treeSpots = []; G.portals = []; buildHome(); progress(.8); await nextFrame(); buildStreet(); progress(.86); await nextFrame(); B.finish(G.scene); plantTrees(low); grassField(low ? 9000 : 26000); progress(.9); await nextFrame(); }
