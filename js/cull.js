@@ -51,6 +51,7 @@ const Cull = {
     for (const e of this.items) { e.c = e.b.getCenter(V3()); e.rad = e.b.getSize(V3()).length() / 2; for (const o of e.o) { this.known.add(o); if (o.userData.lod) e.lod = o;
       let own = false; o.traverse(c => { if (!c.isMesh || !c.castShadow) return; const m = c.material; if (!c.isInstancedMesh && !c.matrixAutoUpdate && !Array.isArray(m) && !(m.alphaTest > 0) && !m.transparent) { const wall = e.h && !/blanket|porcelain|enamel|curtain|linen|metal|chrome|brass|box|steel|rubber|plastic|glass/i.test(m.name), k = e.z < 4 ? (wall ? 'h' : 'c') + e.z : e.z === SHELL ? 's' : this.items.indexOf(e), key = k + (m.side === 2 ? 'd' : ''); let z = zone.get(key); if (!z) zone.set(key, z = { z: e.z, h: wall, e: e.z === OUT ? e : null, l: [] }); z.l.push(c); } else own = true; }); if (own) this.movers.push({ o, e }); } }
     for (const z of zone.values()) { const c = z.z < 4 && !z.h; for (const mesh of shapesOf(z.l, c ? 3.6 : 0, c ? F[z.z] : undefined)) this.shapes.push({ z: z.z, h: z.h, e: z.e, b: mesh.geometry.boundingBox, mesh }); }
+    if (G.mini) Mini.join();
     const well = l => new THREE.Box3(V3(HOME.x + SX0 - .1, F[l] - .3, HOME.z + SZ1 - .1), V3(HOME.x + SX1 + .2, F[l] + .05, HOME.z + SZ0 + .1));
     this.links = [1, 2, 3].map(l => ({ a: l - 1, b: l, box: well(l) })); for (const b of G.portals) this.links.push({ a: floorOf((b.min.y + b.max.y) / 2), b: OUT, box: b });
     for (const d of [G.D.front, G.D.back]) this.links.push({ a: 1, b: OUT, door: d, box: new THREE.Box3(V3(d.pos.x - .55, F[1] - .05, d.pos.z - .2), V3(d.pos.x + .55, F[1] + 2.2, d.pos.z + .2)) });
@@ -106,7 +107,7 @@ const Cull = {
       for (const l of ls) {
         const sh = l.shadow; if (!sh.autoUpdate && !sh.needsUpdate) continue; const q = l.position;
         if (l === FX.flash) { if (l.intensity <= 0 && sh.map) continue; fill((z, b, e, h) => z === OUT ? e.vis && e.far < 17 && (e.far < 3 || e.rad / e.far > .04) : (z === SHELL || this.rects[z].length) && b.distanceToPoint(q) < (h || z === SHELL ? 17 : this.at === OUT ? 5 : 12), this.bot && q.distanceTo(Robot.pos) < 18); }
-        else if (l === FX.moon) fill((z, b, e, h) => z === OUT ? e.far < 45 : z === SHELL || h || z === this.at, !inHome(Robot.pos.x, Robot.pos.z) || floorOf(Robot.pos.y + .1) === this.at);
+        else if (l === FX.moon) fill((z, b, e, h) => z === OUT ? e.far < 45 : z === SHELL || h || z === this.at, !G.mini && (!inHome(Robot.pos.x, Robot.pos.z) || floorOf(Robot.pos.y + .1) === this.at));
         else { if (l.intensity <= 0 && !l.l && sh.map) continue; const lv = inHome(q.x, q.z) ? floorOf(q.y) : OUT, far = sh.camera.far; fill((z, b, e, h) => (z === lv || z === SHELL || h) && b.distanceToPoint(q) < far, R.visible && q.distanceTo(Robot.pos) < far + 2); }
         sm.needsUpdate = auto; draw([l], root, c);
       }

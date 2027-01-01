@@ -1,7 +1,7 @@
 'use strict';
 /* Skinned humans (grandma, officers) posed by aiming limbs at directions in body space. */
 class Person {
-  constructor(key) { this.g = THREE.cloneSkinned(GLB[key]); this.b = {}; this.rest = {}; this.g.traverse(o => { if (o.isBone) { this.b[o.name] = o; this.rest[o.name] = o.position.clone(); } if (o.isSkinnedMesh) { o.frustumCulled = false; o.castShadow = o.receiveShadow = true; } }); this.root = new THREE.Group(); this.root.add(this.g); this.g.position.set(0, 0, 0); G.scene.add(this.root); this.ph = 0; this.talk = 0; this.key = key; this.rootY = this.b.root.position.y; if (key === 'cop') this.gear(); else this.blouse(); this.idle(); }
+  constructor(key) { this.g = THREE.cloneSkinned(GLB[key]); this.b = {}; this.rest = {}; this.g.traverse(o => { if (o.isBone) { this.b[o.name] = o; this.rest[o.name] = o.position.clone(); } if (o.isSkinnedMesh) { o.frustumCulled = false; o.castShadow = o.receiveShadow = true; } }); this.root = new THREE.Group(); this.root.add(this.g); this.g.position.set(0, 0, 0); G.scene.add(this.root); this.ph = 0; this.talk = 0; this.key = key; this.rootY = this.b.root.position.y; if (key === 'cop') this.gear(); else this.blouse(); if (G.mini) Mini.soften(this.root); this.idle(); }
   q(n) { const q = new THREE.Quaternion(); let o = this.b[n].parent; const l = []; while (o && o.isBone) { l.unshift(o.quaternion); o = o.parent; } for (const x of l) q.multiply(x); return q; }
   aim(n, c, x, y, z) { const d = V3(x, y, z).normalize().applyQuaternion(this.q(n).invert()), r = this.rest[c].clone().normalize(); this.b[n].quaternion.setFromUnitVectors(r, d); }
   rot(n, x, y = 0, z = 0) { this.b[n].rotation.set(x, y, z); }

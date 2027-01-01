@@ -15,7 +15,7 @@ s,n=re.subn(r'<link rel="stylesheet" href="https://fonts[^>]*>',lambda m:'<style
 open(sys.argv[2],'w').write(s)
 P
 aapt2 compile --dir res -o "$T/res.zip"
-aapt2 link -o "$T/a.apk" -I "$SDK" --manifest AndroidManifest.xml -A "$T/assets" --min-sdk-version 21 --target-sdk-version 35 --version-code 5 --version-name 1.4 "$T/res.zip"
+aapt2 link -o "$T/a.apk" -I "$SDK" --manifest AndroidManifest.xml -A "$T/assets" --min-sdk-version 21 --target-sdk-version 35 --version-code 6 --version-name 1.5 "$T/res.zip"
 javac -nowarn -source 8 -target 8 -bootclasspath "$SDK" -d "$T/cls" $(find src -name '*.java') 2>&1 | grep -v "^Picked\|^warning\|^Note\|warnings\?$" || true
 (cd "$T" && d8 --release --min-api 21 --lib "$SDK" --output . $(cd "$T" && find cls -name '*.class') && zip -q -j a.apk classes.dex)
 zipalign -f -p 4 "$T/a.apk" "$T/b.apk"

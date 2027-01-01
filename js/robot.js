@@ -72,7 +72,7 @@ function robotParts() {
   /* legs: two bare metal rods with a hinge, no feet */
   for (const s of [-1, 1]) { const k = s < 0 ? 'R' : 'L', hp = joint('hp' + k, hips, s * .115, 0, 0); knuckle(hp, 0, 0, 0, .046, .06); rod(hp, 'steel', [0, -.03, 0], [0, -.48, 0], .021, 18); mesh(cyl(.032, .1, 18), 'steelDark', hp, 0, -.13, 0); mesh(cyl(.027, .03, 18), 'gun', hp, 0, -.38, 0); piston(hp, [0, -.09, .045], [0, -.44, .038], .012); piston(hp, [s * .03, -.09, -.036], [s * .02, -.44, -.032], .01); tube(hp, 'rubber', [[0, .04, -.05], [s * .045, -.1, -.03], [s * .04, -.3, -.034], [s * .02, -.47, -.03]], .0075); tube(hp, 'wireY', [[0, .04, .05], [s * .046, -.1, .028], [s * .04, -.28, .03], [s * .02, -.45, .03]], .004);
     const kn = joint('kn' + k, hp, 0, -.5, 0); knuckle(kn, 0, 0, 0, .041, .056); rod(kn, 'steel', [0, -.02, 0], [0, -.5, 0], .0175, 18); mesh(cyl(.026, .06, 18), 'steelDark', kn, 0, -.075, 0); mesh(cyl(.0235, .02, 18), 'gun', kn, 0, -.3, 0); piston(kn, [0, -.05, -.034], [0, -.28, -.022], .009); mesh(cyl(.017, .035, 16, .021), 'steelDark', kn, 0, -.5, 0); }
-  G.scene.add(root); bake(root, Object.values(J).flat(3)); const skin = fuse(root, Object.values(J).flat(3)), shade = oneShape(skin); return { root, J, skin, shade };
+  G.scene.add(root); bake(root, Object.values(J).flat(3)); let skin = fuse(root, Object.values(J).flat(3)); const shade = oneShape(skin); if (G.mini) skin = Mini.skin(skin); return { root, J, skin, shade };
 }
 
 /* ---------- navigation: layered height grid generated from colliders ---------- */
