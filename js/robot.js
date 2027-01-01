@@ -1,6 +1,8 @@
 'use strict';
 /* ---------- the prototype: geometry ---------- */
-function buildRobot() {
+function buildRobot() { G.coarse = G.lite ? 1.7 : 1.3; try { return robotParts(); } finally { G.coarse = 1; } }
+function robotParts() {
+  const fine = (...a) => { const c = G.coarse; G.coarse = G.lite ? 1.15 : 1; const g = sdfMesh(...a); G.coarse = c; return g; }; // thin sheets fall apart when they get coarser
   const root = new THREE.Group(), J = {}, mesh = (g, m, p, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const e = new THREE.Mesh(g, typeof m === 'string' ? M[m] : m); e.position.set(x, y, z); e.rotation.set(rx, ry, rz); e.castShadow = e.receiveShadow = true; p.add(e); return e; };
   const joint = (n, p, x, y, z) => { const g = new THREE.Group(); g.position.set(x, y, z); p.add(g); return J[n] = g; };
   const cyl = (r, h, s = 14, r2 = r) => new THREE.CylinderGeometry(r2, r, h, s), sph = (r, a = 16, b = 12) => new THREE.SphereGeometry(r, a, b), box = (a, b, c) => new THREE.BoxGeometry(a, b, c), tor = (r, t, a = 6.283, s = 10, n = 28) => new THREE.TorusGeometry(r, t, s, n, a);
@@ -29,7 +31,7 @@ function buildRobot() {
   const neck = joint('neck', chest, 0, .375, -.005); for (let i = 0; i < 4; i++) mesh(cyl(.03 - (i % 2) * .008, .024, 16), i % 2 ? 'gun' : 'steel', neck, 0, .008 + i * .024, 0); piston(neck, [-.05, -.03, .025], [-.045, .105, .035], .0085); piston(neck, [.05, -.03, .025], [.045, .105, .035], .0085); piston(neck, [-.04, -.03, -.035], [-.04, .1, -.035], .008); piston(neck, [.04, -.03, -.035], [.04, .1, -.035], .008); tube(neck, 'wireR', [[.02, -.04, .035], [.035, .03, .05], [.015, .1, .04]], .004); tube(neck, 'wireY', [[-.015, -.04, .04], [-.03, .04, .055], [-.01, .1, .04]], .004); tube(neck, 'rubber', [[0, -.05, -.05], [.03, .03, -.075], [.01, .12, -.06]], .009);
   const head = joint('head', neck, 0, .1, 0);
   /* the head is a welded cage of junk: crooked frame, mismatched plates, gears, a motor on top and two empty eye housings */
-  const plate = (p, m, w, h, t, x, y, z, rx, ry, rz, o = {}) => mesh(sdfMesh((a, b, c) => { // dented sheet with optional round hole and torn edges
+  const plate = (p, m, w, h, t, x, y, z, rx, ry, rz, o = {}) => mesh(fine((a, b, c) => { // dented sheet with optional round hole and torn edges
     const dent = Math.sin(a * 41 + w * 90) * Math.sin(b * 37 + h * 70) * .0035 + (o.bend || 0) * a * a, tear = Math.sin(a * 190 + b * 130 + w * 50) * .0022 + Math.sin(a * 67 - b * 83) * .003; let d = SD.box(a, b, c + dent, w / 2 + tear, h / 2 + tear, t / 2, .0015); for (const [hx, hy, r, sy = 1, q = 0] of o.holes || []) { const u = a - hx, v = (b - hy) / sy, t = Math.atan2(v, u); d = Math.max(d, (r * (1 + (q ? .2 * Math.sin(t * 3 + q) + .13 * Math.sin(t * 5 - q * 2) + .08 * Math.sin(t * 11 + q) : 0)) - Math.hypot(u, v)) * Math.min(1, sy)); } if (o.cut) d = Math.max(d, a * o.cut[0] + b * o.cut[1] - o.cut[2]); return d;
   }, [-w / 2 - .012, -h / 2 - .012, -t / 2 - .02], [w / 2 + .012, h / 2 + .012, t / 2 + .02], .0036), m, p, x, y, z, rx, ry, rz);
   const weld = (p, a, b, n = 9) => { for (let i = 0; i < n; i++) { const t = i / (n - 1), k = .0034 + Math.abs(Math.sin(i * 7.3 + n)) * .0022; mesh(sph(k, 6, 5), 'gunD', p, lerp(a[0], b[0], t) + Math.sin(i * 5.1) * .0012, lerp(a[1], b[1], t) + Math.cos(i * 4.3) * .0012, lerp(a[2], b[2], t)); } };
@@ -70,7 +72,7 @@ function buildRobot() {
   /* legs: two bare metal rods with a hinge, no feet */
   for (const s of [-1, 1]) { const k = s < 0 ? 'R' : 'L', hp = joint('hp' + k, hips, s * .115, 0, 0); knuckle(hp, 0, 0, 0, .046, .06); rod(hp, 'steel', [0, -.03, 0], [0, -.48, 0], .021, 18); mesh(cyl(.032, .1, 18), 'steelDark', hp, 0, -.13, 0); mesh(cyl(.027, .03, 18), 'gun', hp, 0, -.38, 0); piston(hp, [0, -.09, .045], [0, -.44, .038], .012); piston(hp, [s * .03, -.09, -.036], [s * .02, -.44, -.032], .01); tube(hp, 'rubber', [[0, .04, -.05], [s * .045, -.1, -.03], [s * .04, -.3, -.034], [s * .02, -.47, -.03]], .0075); tube(hp, 'wireY', [[0, .04, .05], [s * .046, -.1, .028], [s * .04, -.28, .03], [s * .02, -.45, .03]], .004);
     const kn = joint('kn' + k, hp, 0, -.5, 0); knuckle(kn, 0, 0, 0, .041, .056); rod(kn, 'steel', [0, -.02, 0], [0, -.5, 0], .0175, 18); mesh(cyl(.026, .06, 18), 'steelDark', kn, 0, -.075, 0); mesh(cyl(.0235, .02, 18), 'gun', kn, 0, -.3, 0); piston(kn, [0, -.05, -.034], [0, -.28, -.022], .009); mesh(cyl(.017, .035, 16, .021), 'steelDark', kn, 0, -.5, 0); }
-  G.scene.add(root); bake(root, Object.values(J).flat(3)); return { root, J, skin: fuse(root, Object.values(J).flat(3)) };
+  G.scene.add(root); bake(root, Object.values(J).flat(3)); const skin = fuse(root, Object.values(J).flat(3)), shade = oneShape(skin); return { root, J, skin, shade };
 }
 
 /* ---------- navigation: layered height grid generated from colliders ---------- */

@@ -69,3 +69,4 @@ input[type=range]{accent-color:var(--rust);width:100%}select{background:#1a1816;
 .touch.play:not(.cine) #sub{bottom:auto;top:58px;max-width:62vw}
 .touch.play:not(.cine) #timer{top:10px;font-size:38px}
 .free.play:not(.cine) #c{cursor:none}
+.restart{margin:6px 0 0;color:#e0c9a0}.warn{color:#e8b27a!important}[hidden]{display:none!important}

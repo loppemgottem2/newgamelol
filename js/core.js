@@ -1,6 +1,15 @@
 'use strict';
 /* Shared state, maths, procedural textures and materials. */
 const G = { time: 0, tick: [], lamps: [], doors: [], inter: [], hides: [], cols: [], quality: 'high', rust: { value: 0 }, wet: { value: 0.35 } };
+/* round things get only as many sides as their size needs: a 5 mm wire with 14 sides looks the same as one with 5 */
+THREE = (T => {
+  const s = (r, n) => Math.max(3, Math.min(n, Math.round((r < .004 ? 4 : r < .009 ? 5 : r < .022 ? 7 : r < .05 ? 10 : r < .14 ? 14 : n) * (G.lite && r < .14 ? .8 : 1)))), TAU = Math.PI * 2;
+  return { ...T,
+    CylinderGeometry: class extends T.CylinderGeometry { constructor(a = 1, b = 1, h = 1, n = 32, k = 1, ...o) { super(a, b, h, n <= 6 ? n : Math.min(n, Math.max(5, s(Math.max(a, b), n))), k, ...o); } },
+    SphereGeometry: class extends T.SphereGeometry { constructor(r = 1, w = 32, h = 16, ...o) { const n = Math.min(w, Math.max(6, s(r, w))); super(r, n, Math.min(h, Math.max(4, Math.round(h * n / w))), ...o); } },
+    TorusGeometry: class extends T.TorusGeometry { constructor(r = 1, t = .4, a = 12, b = 48, arc = TAU) { const n = Math.max(3, Math.min(a, s(t, a))), m = Math.round((r < .03 ? 10 : r < .08 ? 16 : r < .25 ? 24 : b) * (.4 + .6 * arc / TAU)); super(r, t, n, Math.min(b, Math.max(6, m)), arc); } },
+    TubeGeometry: class extends T.TubeGeometry { constructor(p, n = 64, r = 1, a = 8, c) { super(p, Math.max(5, Math.round(n * (G.lite ? .5 : .62))), r, Math.max(3, Math.min(a, s(r, a))), c); } } };
+})(THREE);
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -203,6 +212,15 @@ function bake(root, keep = []) { // joins the direct mesh children of every grou
   root.updateMatrixWorld(true); const gs = []; root.traverse(o => { if (!o.isMesh || o.children.length) gs.push(o); }); for (const g of gs) { const l = g.children.filter(o => o.isMesh && !o.isSkinnedMesh && !o.children.length && !Array.isArray(o.material) && !keep.includes(o) && o.visible); if (l.length < 2) continue; const j = joinMeshes(l, g.matrixWorld.clone().invert()); for (const o of l) g.remove(o); g.add(...j); } return root;
 }
 
+/* weak devices: matt surfaces use the much cheaper matt light model. The soft light from all around is added by hand so nothing gets darker. */
+function matte() {
+  const map = new Map(), conv = s => {
+    if (!s || !s.isMeshStandardMaterial || s.metalness > .3 && !s.metalnessMap || s.roughness < .4 || s.transparent || s.transmission > 0 || /rust|steel|chrome|gun/i.test(s.name)) return s; let l = map.get(s); if (l) return l; const o = {}; for (const k of ['name', 'color', 'map', 'normalMap', 'normalScale', 'side', 'alphaTest', 'opacity', 'emissive', 'emissiveIntensity', 'emissiveMap', 'vertexColors', 'aoMap', 'userData']) if (s[k] !== undefined && s[k] !== null) o[k] = s[k];
+    l = new THREE.MeshLambertMaterial(o); const f = s.onBeforeCompile, key = s.customProgramCacheKey.call(s); l.onBeforeCompile = (p, r) => { f.call(s, p, r); p.fragmentShader = p.fragmentShader.replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n irradiance += vec3( .21, .215, .24 );'); }; l.customProgramCacheKey = () => 'matte' + key; map.set(s, l); return l;
+  }, each = o => o.traverse(m => { if (m.material) m.material = Array.isArray(m.material) ? m.material.map(conv) : conv(m.material); });
+  for (const k in M) if (M[k] && M[k].isMaterial) M[k] = conv(M[k]); each(G.scene); for (const k in GLB) each(GLB[k]); for (const l of G.lamps) if (l.shade) l.shade = conv(l.shade);
+}
+
 /* joins everything that is left into one mesh per material; each vertex follows the group it was built in, so the joints still move but it costs a handful of draws */
 function fuse(root, keep = []) {
   root.updateMatrixWorld(true); const gs = [], by = new Map(), bones = []; root.traverse(o => { if (!o.isMesh) gs.push(o); });
@@ -229,6 +247,7 @@ const SD = {
   un: (a, b, k) => { const h = clamp(.5 + .5 * (b - a) / k); return lerp(b, a, h) - k * h * (1 - h); }, sub: (a, b, k) => -SD.un(-a, b, k)
 };
 function sdfMesh(f, lo, hi, res) {
+  res *= G.coarse || 1;
   const nx = Math.ceil((hi[0] - lo[0]) / res) + 1, ny = Math.ceil((hi[1] - lo[1]) / res) + 1, nz = Math.ceil((hi[2] - lo[2]) / res) + 1, F = new Float32Array(nx * ny * nz), id = new Int32Array(nx * ny * nz).fill(-1), at = (i, j, k) => i + nx * (j + ny * k), P = [], N = [], U = [], I = [];
   for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) F[at(i, j, k)] = f(lo[0] + i * res, lo[1] + j * res, lo[2] + k * res);
   for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
